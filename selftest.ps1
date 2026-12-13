@@ -40,6 +40,13 @@ foreach ($version in $Versions) {
     foreach ($loader in $Loaders) {
         $runDir = Join-Path $root "$loader\run"
         $props  = Join-Path $runDir 'server.properties'
+        # A fresh clone has no run/ at all, and a server without eula=true stops before the check
+        # (a first Fabric run writes eula=false and quits, so overwrite that too).
+        if (-not (Test-Path $runDir)) { New-Item -ItemType Directory -Path $runDir | Out-Null }
+        $eula = Join-Path $runDir 'eula.txt'
+        if (-not (Test-Path $eula) -or -not (Select-String -Path $eula -Pattern '^eula=true' -Quiet)) {
+            Set-Content -Path $eula -Value 'eula=true' -Encoding ascii
+        }
         if (Test-Path $props) {
             (Get-Content $props) -replace '^level-name=.*', "level-name=world-$version" | Set-Content $props -Encoding utf8
         }
